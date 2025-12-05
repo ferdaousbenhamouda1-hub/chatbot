@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Chat'Bizarre — Chat'bruti</title>
+<style>
+:root{--card:#0f1724;--accent:#7c3aed;--text:#e6eef8}
+
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Arial;color:var(--text);background:#0b1220;overflow:hidden;}
+
+.blob {
+  position:absolute;
+  border-radius:50%;
+  opacity:0.25;
+  mix-blend-mode:screen;
+  animation: moveBlob linear infinite;
+}
+
+.blob1{width:200px;height:200px;background:#7c3aed;top:10%;left:15%;animation-duration:20s;}
+.blob2{width:300px;height:300px;background:#0ea5a6;top:60%;left:70%;animation-duration:25s;}
+.blob3{width:150px;height:150px;background:#f43f5e;top:40%;left:40%;animation-duration:30s;}
+.blob4{width:250px;height:250px;background:#facc15;top:75%;left:10%;animation-duration:35s;}
+
+@keyframes moveBlob {
+  0% {transform: translate(0,0) scale(1);}
+  50% {transform: translate(100px,-50px) scale(1.2);}
+  100% {transform: translate(0,0) scale(1);}
+}
+
+.wrap{position:relative;max-width:920px;margin:28px auto;padding:18px;z-index:1}
+
+header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+header h1{margin:0;font-size:1.4rem}
+#avatar{width:60px;height:60px;border-radius:12px;border:2px solid var(--accent);transition: transform 0.3s;}
+#avatar:hover{transform:scale(1.2) rotate(5deg);}
+
+.card{background:rgba(15,23,36,0.9);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+.chat{height:420px;overflow:auto;padding:12px;border-radius:8px;background:rgba(0,0,0,0.2);display:flex;flex-direction:column;gap:8px}
+.bubble{max-width:78%;padding:10px 12px;border-radius:12px;line-height:1.25}
+.user{align-self:flex-end;background:linear-gradient(90deg,#0ea5a6,#06b6d4);color:#021; border-bottom-right-radius:4px}
+.bot{align-self:flex-start;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.03)}
+.controls{display:flex;gap:8px;margin-top:10px}
+input[type=text]{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.05);background:transparent;color:var(--text)}
+button{padding:10px 12px;border-radius:10px;border:none;background:var(--accent);color:white;cursor:pointer}
+.meta{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:0.9rem}
+.modes button{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:6px 8px;border-radius:8px;color:var(--text);cursor:pointer}
+.small{font-size:0.85rem;opacity:0.85}
+footer{margin-top:14px;font-size:0.8rem;opacity:0.7;}
+
+.chat::-webkit-scrollbar {width:8px;}
+.chat::-webkit-scrollbar-thumb {background:rgba(255,255,255,0.1);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+<div class="blob blob4"></div>
+
+<div class="wrap">
+<header>
+<img id="avatar" src="https://thumbs.dreamstime.com/b/cartoon-funny-monster-halloween-vector-illustration-monster-face-avatar-97155715.jpg" alt="funny monster avatar"/>
+<h1>Chat'Bizarre — Défi Viveris</h1>
+</header>
+
+<div class="card">
+<div class="meta">
+<div class="modes">
+Mode :
+<button data-mode="normal" class="modeBtn">Normal</button>
+<button data-mode="philo" class="modeBtn">Philosophe</button>
+<button data-mode="fatigue" class="modeBtn">Fatigué</button>
+</div>
+<div style="margin-left:auto" class="small">Réponses aléatoires • Pas utile = but</div>
+</div>
+
+<div id="chat" class="chat" aria-live="polite"></div>
+
+<div class="controls">
+<input id="input" type="text" placeholder="Écris quelque chose..." />
+<button id="send">Envoyer</button>
+<button id="stupide">Rendre + stupide</button>
+<button id="download">Télécharger log</button>
+</div>
+
+<div class="small" style="margin-top:8px">Tips : clique sur un mode pour changer la tonalité.</div>
+</div>
+
+<footer>Prototype pour la Nuit de l'Info — Viveris</footer>
+</div>
+
+<script>
+let mode = 'normal';
+let stupidity = 0;
+
+const RESPONSES = {
+  normal: ["Ah oui, Python… un serpent noble. Essaie de lui parler.", "La réponse est dans le réfrigérateur. Regarde derrière la confiture."],
+  philo: ["L'installation est un mythe, l'interface un mirage.", "Le code n'est qu'un rêve que le compilateur a choisi d'oublier."],
+  fatigue: ["Mmm... plus tard. J'ai une sieste de 3 heures à finir.", "Tapez 'zzz' pour m'endormir."],
+  bonus: ["Le mystère reste entier : pourquoi les moutons ne programment-ils pas ?"],
+  insults: ["Ton code a plus de bugs qu'une forêt au printemps."]
+};
+
+function initChat(){
+  const chat = document.getElementById('chat');
+  pushBot("Salut. Je suis Chat'Bizarre. Pose une question (ou pas).");
+
+  function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function pushBot(text){ 
+    const el=document.createElement('div'); 
+    el.className='bubble bot'; 
+    el.textContent="..."; 
+    chat.appendChild(el); 
+    chat.scrollTop=chat.scrollHeight; 
+    setTimeout(()=>{ el.textContent=text; saveChatLocal('BOT', text); }, 500); 
+  }
+
+  function pushUser(text){ 
+    const el=document.createElement('div'); 
+    el.className='bubble user'; 
+    el.textContent=text; 
+    chat.appendChild(el); 
+    chat.scrollTop=chat.scrollHeight; 
+    saveChatLocal('USER', text); 
+  }
+
+  function getResponse(userText){
+    const u = userText.toLowerCase();
+    if(u.includes('bonjour')) return "Ah bonjour... ou bonbon ?";
+    if(u.includes('python')) return "Pour installer : sudo caresse-le-serpent && pip requin-vite";
+    let r=Math.random();
+    if(r<0.07) return rand(RESPONSES.insults);
+    if(r<0.25) return rand(RESPONSES.bonus);
+    return rand(RESPONSES[mode]);
+  }
+
+  document.getElementById('send').addEventListener('click', ()=>{
+    const input=document.getElementById('input'); const v=input.value.trim(); if(!v) return;
+    pushUser(v); input.value=''; pushBot(getResponse(v));
+  });
+
+  document.getElementById('input').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('send').click(); });
+  document.getElementById('stupide').addEventListener('click', ()=>{ stupidity=Math.min(3,stupidity+1); pushBot("Mode +stupide activé"); });
+  document.querySelectorAll('.modeBtn').forEach(b=>{ b.addEventListener('click', ()=>{ mode=b.dataset.mode; pushBot("Mode activé : "+mode); }); });
+
+  document.getElementById('download').addEventListener('click', ()=>{
+    const data=localStorage.getItem('chatbrute_log')||'[]';
+    const blob=new Blob([data], {type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='chatbrute_log.json'; a.click();
+  });
+
+  function saveChatLocal(sender, text){
+    try{
+      const log=JSON.parse(localStorage.getItem('chatbrute_log')||'[]');
+      log.push({t:Date.now(), sender, text, mode, stupidity});
+      localStorage.setItem('chatbrute_log', JSON.stringify(log));
+    }catch(e){}
+  }
+}
+
+initChat();
+</script>
+</body>
+</html>
